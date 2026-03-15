@@ -1,0 +1,65 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alerts/*.yml"
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+        labels:
+          instance: 'prometheus-monitoring-dev'
+
+  - job_name: 'node-exporter-dev'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          instance: 'node-exporter-monitoring-dev'
+    metrics_path: /metrics
+    scheme: http
+
+  - job_name: 'node-exporter-prod'
+    static_configs:
+      - targets: ['192.168.0.93:9105']
+        labels:
+          instance: 'nade-exporter-monitoring-prod'
+    metrics_path: /metrics
+    scheme: http
+
+  - job_name: 'cadvisor-monitoring-dev'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    metrics_path: /metrics
+    scrape_interval: 15s
+    scrape_timeout: 5s
+
+  - job_name: 'cadvisor-monitoring-prod'
+    static_configs:
+      - targets: ['192.168.0.93:8085']
+    metrics_path: /metrics
+    scrape_interval: 15s
+    scrape_timeout: 5s
+
+  - job_name: 'alertmanager'
+    static_configs:
+      - targets: ['alertmanager:9093']
+
+  - job_name: 'loki'
+    static_configs:
+      - targets: ['loki:3100']
+    metrics_path: /metrics
+    scrape_interval: 10s
+#    relabel_configs:
+#      - source_labels: [__address__]
+#        target_label: instance
+#        replacement: 'loki'
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+      api_version: v2
+

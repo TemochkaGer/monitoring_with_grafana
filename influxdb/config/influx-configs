@@ -1,0 +1,20 @@
+[default]
+  url = "http://localhost:8086"
+  token = "Y92cB6xPB20UvD5lJC91nTcWTCzxfXdQ_mn3a8-paKdHUmxgG3fF1G1rHXlr4CFy80Jxu9huXHI8ptpNsFReiQ=="
+  org = "monitoring"
+  active = true
+# 
+# [eu-central]
+#   url = "https://eu-central-1-1.aws.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""
+# 
+# [us-central]
+#   url = "https://us-central1-1.gcp.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""
+# 
+# [us-west]
+#   url = "https://us-west-2-1.aws.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""

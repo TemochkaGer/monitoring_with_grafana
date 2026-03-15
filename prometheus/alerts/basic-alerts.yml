@@ -1,0 +1,53 @@
+groups:
+  - name: infrastructure_alerts
+    rules:
+      # Высокая нагрузка CPU
+      - alert: HighCPUUsage
+        expr: 100 * (1 - avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая нагрузка CPU на {{ $labels.instance }}"
+          description: "CPU загрузка {{ $value | humanizePercentage }} на сервере {{ $labels.instance }} более 2 минут"
+          dashboard: "http://192.168.0.157:3001/dashboards"
+
+      # Нехватка памяти
+      - alert: HighMemoryUsage
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокое использование памяти на {{ $labels.instance }}"
+          description: "Использовано {{ $value | humanizePercentage }} памяти на сервере {{ $labels.instance }}"
+
+      # Нехватка места на диске
+      - alert: LowDiskSpace
+        expr: 100 * node_filesystem_avail_bytes{mountpoint="/",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="tmpfs"} < 15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Мало места на диске {{ $labels.instance }}"
+          description: "Осталось {{ $value | humanizePercentage }} свободного места на корневом разделе"
+
+      # Недоступность сервиса
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Сервис {{ $labels.job }} на {{ $labels.instance }} недоступен"
+          description: "Сервис не отвечает более 1 минуты"
+
+      # Перезагрузка системы
+      - alert: SystemReboot
+        expr: (time() - node_boot_time_seconds) < 300
+        for: 0m
+        labels:
+          severity: info
+        annotations:
+          summary: "Система {{ $labels.instance }} была перезагружена"
+          description: "Время работы системы: {{ $value | humanizeDuration }}"

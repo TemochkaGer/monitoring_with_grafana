@@ -1,0 +1,94 @@
+groups:
+  - name: containers-alerts
+    rules:
+      # ============ КОНТЕЙНЕР УПАЛ ============
+      - alert: ContainerDown
+        expr: time() - container_last_seen{name!="",name!="POD"} > 60
+        for: 30s
+        labels:
+          severity: critical
+          team: devops
+          category: containers
+        annotations:
+          summary: "Контейнер {{ $labels.name }} упал"
+          description: |
+            Контейнер {{ $labels.name }} (image: {{ $labels.image }}) не отвечает более 30 секунд.
+            Хост: {{ $labels.instance }}
+            Последний раз был доступен: {{ $value | humanizeDuration }} назад.
+
+      # ============ КОНТЕЙНЕР ПЕРЕЗАГРУЖАЕТСЯ ============
+      - alert: ContainerRestarting
+        expr: increase(container_restarts_total{name!="",name!="POD"}[10m]) > 3
+        for: 1m
+        labels:
+          severity: warning
+          team: devops
+          category: containers
+        annotations:
+          summary: "Контейнер {{ $labels.name }} часто перезагружается"
+          description: |
+            Контейнер {{ $labels.name }} перезагрузился {{ $value }} раз за последние 10 минут.
+            Возможные причины: краш приложения, OOM killer, health check failures.
+
+      # ============ ВЫСОКАЯ ЗАГРУЗКА CPU В КОНТЕЙНЕРЕ ============
+      - alert: ContainerHighCPU
+        expr: |
+          100 * 
+          sum by (name) (
+            rate(container_cpu_usage_seconds_total{name!="",name!="POD"}[5m])
+          )
+          /
+          clamp_min(
+            max by (name) (
+              container_spec_cpu_quota{name!="",name!="POD"} 
+              / 
+              container_spec_cpu_period{name!="",name!="POD"}
+            ),
+            0.1
+          )
+          > 70
+        for: 3m
+        labels:
+          severity: warning
+          team: devops
+          category: containers
+        annotations:
+          summary: "Высокая загрузка CPU в контейнере {{ $labels.name }}"
+          description: |
+            Контейнер {{ $labels.name }} использует более 70% выделенного CPU более 3 минут.
+            Текущая загрузка: {{ $value | printf "%.1f" }}%
+
+      # ============ ВЫСОКОЕ ИСПОЛЬЗОВАНИЕ ПАМЯТИ КОНТЕЙНЕРОМ ============
+      - alert: ContainerHighMemory
+        expr: |
+          100 * 
+          container_memory_usage_bytes{name!="",name!="POD"}
+          /
+          container_spec_memory_limit_bytes{name!="",name!="POD"}
+          > 80
+          and
+          container_spec_memory_limit_bytes{name!="",name!="POD"} > 0
+        for: 3m
+        labels:
+          severity: warning
+          team: devops
+          category: containers
+        annotations:
+          summary: "Высокое использование памяти контейнером {{ $labels.name }}"
+          description: |
+            Контейнер {{ $labels.name }} использует более 80% выделенной памяти.
+            Текущее использование: {{ $value | printf "%.1f" }}% от лимита.
+
+      # ============ DOCKER DAEMON НЕ ДОСТУПЕН ============
+      - alert: DockerDaemonDown
+        expr: up{job=~"cadvisor|node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: devops
+          category: containers
+        annotations:
+          summary: "Docker/cAdvisor недоступен на {{ $labels.instance }}"
+          description: |
+            Docker/cAdvisor на {{ $labels.instance }} не отвечает более 1 минуты.
+            Все контейнеры на этом хосте могут быть недоступны!

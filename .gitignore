@@ -1,0 +1,29 @@
+#Docker
+docker-compose.override.yml
+*.swp
+*.swo
+
+#Данные контейнеров
+prometheus/data/
+grafana/data
+alertmanager_data/
+prometheus_data/
+grafana_data/
+influxdb-data/
+
+#Локальные настройки
+.env
+.env.local
+.env.*.local
+
+#Логи
+*.log
+logs/
+
+#Временные файлы
+tmp/
+temp/
+
+#Бэкапы
+*.bak
+*.backup
